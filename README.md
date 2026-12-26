@@ -24,7 +24,7 @@ pip install .
 
 ## Formulation Overview
 
-Given all $N(N - 1) / 2$ unordered molecular pairs with similarities $s_{ij} \in [0, 1]$ and target differences $\delta_{ij}$ ($\delta_{ij} = |y_i - y_j|$ for scaled regression targets; $\delta_{ij} = \mathbb{1}[y_i \neq y_j]$ for binary classification; $\delta_{ij} = |v(y_i) - v(y_j)| / (v_{\max} - v_{\min}) \in [0, 1]$ for ordinal classification via `class_values`), SARVI constructs two complementary profiles:
+Given all $N(N - 1) / 2$ unordered molecular pairs with similarities $s_{ij} \in [0, 1]$ and target differences $\delta_{ij}$ ($`\delta_{ij} = |y_i - y_j|`$ for scaled regression targets; $`\delta_{ij} = \mathbf{1}[y_i \neq y_j]`$ for binary classification; $`\delta_{ij} = |v(y_i) - v(y_j)| / (v_{\max} - v_{\min}) \in [0, 1]`$ for ordinal classification via `class_values`), SARVI constructs two complementary profiles:
 
 1. **Similarity-value profile** (`value_profile` / `raw`): `n_bins` (default `100`) equal-width bins over $[0, 1]$. Empty bins are skipped.
 2. **Similarity-rank profile** (`rank_profile` / `percentile`): `n_bins` (default `100`) equal-count rank bins over sorted pairs, keeping tied similarities intact in the same bin.
@@ -37,10 +37,10 @@ $$
 \text{SARVI} = D \cdot \frac{A_{\text{value}} S_{\text{value}} + A_{\text{rank}} S_{\text{rank}}}{2} \cdot P
 $$
 
-- **Direction ($D \in \{-1, 0, +1\}$)**: $\operatorname{sgn}\!\left(-(\rho_{\text{value}} + \rho_{\text{rank}}) / 2\right)$, where $\rho_q$ is the Spearman rank correlation between bin position and bin summary difference. $D = +1$ indicates decreasing target difference with increasing similarity.
-- **Edge-drop amplitude ($A_q$)**: $|\tilde{z}_{q,\text{low}} - \tilde{z}_{q,\text{high}}|$, the absolute difference between the medians of the first and last up to `edge_bins` (default `10`) occupied bins.
-- **Profile stability ($S_q$)**: $L_{\text{chord}, q} / L_{\text{path}, q}$, the Euclidean chord-to-path length ratio across occupied bins.
-- **Pair density ($P$)**: $1 - \frac{1}{N_{\text{pair}}} \sum_{i < j} s_{ij}^{\gamma}$ (default $\gamma = 3$), penalizing representations that assign uniformly high similarity to nearly all pairs.
+- **Direction ($D \in \{-1, 0, +1\}$)**: $`\mathrm{sgn}\left(-(\rho_{\text{value}} + \rho_{\text{rank}}) / 2\right)`$, where $\rho_q$ is the Spearman rank correlation between bin position and bin summary difference. $D = +1$ indicates decreasing target difference with increasing similarity.
+- **Edge-drop amplitude ($A_q$)**: $`|\tilde{z}_{q,\text{low}} - \tilde{z}_{q,\text{high}}|`$, the absolute difference between the medians of the first and last up to `edge_bins` (default `10`) occupied bins.
+- **Profile stability ($S_q$)**: $`L_{\text{chord}, q} / L_{\text{path}, q}`$, the Euclidean chord-to-path length ratio across occupied bins.
+- **Pair density ($P$)**: $`1 - \frac{1}{N_{\text{pair}}} \sum_{i < j} s_{ij}^{\gamma}`$ (default $\gamma = 3$), penalizing representations that assign uniformly high similarity to nearly all pairs.
 
 ---
 
@@ -266,9 +266,9 @@ PyTorch is imported lazily only when `device != "cpu"`, so CPU-only workflows in
 - **Undefined / degenerate profiles (`errors='raise'` vs. `errors='nan'`)**:
   If a dataset has fewer than `n_bins` molecular pairs, fewer than 3 occupied bins, or zero variation across occupied bin centers, `calculate_sarvi` and `score_pairs` raise `sarvi.UndefinedProfileError` (a subclass of `ValueError`) rather than silently returning `0.0`. When benchmarking many representations in batch, pass `errors="nan"` to receive a `SARVIResult` with `np.nan` metrics on degenerate profiles (structural input errors such as out-of-range similarities or `NaN` targets always raise `ValueError`).
 - **Low occupied-bin counts (`<= edge_bins`)**:
-  When a discrete or heavily tied representation produces `k <= edge_bins` occupied bins (`3 <= k <= 10` under default `edge_bins=10`), `edge_n = min(edge_bins, k)` covers all occupied bins at both ends, making `amplitude == 0.0` (and thus that profile's $A_q S_q = 0$) even if Spearman correlation is non-zero. Inspect `result.value_profile` and `result.rank_profile` when evaluating coarse integer-valued representations.
+  When a discrete or heavily tied representation produces `k <= edge_bins` occupied bins (`3 <= k <= 10` under default `edge_bins=10`), `edge_n = min(edge_bins, k)` covers all occupied bins at both ends, making `amplitude == 0.0` (and thus that profile's $`A_q S_q = 0`$) even if Spearman correlation is non-zero. Inspect `result.value_profile` and `result.rank_profile` when evaluating coarse integer-valued representations.
 - **Opposing or zero profile directions (`SARVIWarning`)**:
-  Because $D$ takes the sign of $-(\rho_{\text{value}} + \rho_{\text{rank}}) / 2$, `sarvi.SARVIWarning` is emitted automatically whenever `value_rho * rank_rho <= 0` (opposing signs, exact `D == 0` cancellation, or either profile having `rho == 0`). Check `result.value_profile.rho` and `result.rank_profile.rho` alongside `result.score`; use Python's `warnings.filterwarnings("ignore", category=sarvi.SARVIWarning)` to suppress in batch runs if desired.
+  Because $D$ takes the sign of $`-(\rho_{\text{value}} + \rho_{\text{rank}}) / 2`$, `sarvi.SARVIWarning` is emitted automatically whenever `value_rho * rank_rho <= 0` (opposing signs, exact `D == 0` cancellation, or either profile having `rho == 0`). Check `result.value_profile.rho` and `result.rank_profile.rho` alongside `result.score`; use Python's `warnings.filterwarnings("ignore", category=sarvi.SARVIWarning)` to suppress in batch runs if desired.
 - **Classification scope**:
   `task="classification"` supports both exact pair mismatch (`class_values=None`, default for binary or nominal labels) and distance-based ordinal classification (`class_values` mapping `{label: score}` or ordered label sequence, normalized to $[0, 1]$, or precomputed distances in $[0, 1]$ via `score_pairs`). Empirical validation in the accompanying SARVI study covers **regression and binary classification** only; for ordinal endpoints, explicitly report your `class_values` scale and `reducer` choice and validate them on the target domain.
 - **Dataset size and memory**:
