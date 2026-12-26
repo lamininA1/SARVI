@@ -1,0 +1,22 @@
+cff-version: 1.2.0
+title: "sarvi: Structure-Activity Relationship Validation Index"
+message: "If you use this software, please cite both the software release and the accompanying article."
+type: software
+version: "0.1.0"
+date-released: "2026-11-18"
+license: MIT
+repository-code: "https://github.com/lamininA1/SARVI"
+authors:
+  - family-names: Shin
+    given-names: Yusun
+    affiliation: "College of Pharmacy, Hanyang University"
+  - family-names: Bae
+    given-names: Ok-Nam
+    email: onbae@hanyang.ac.kr
+    affiliation: "College of Pharmacy, Hanyang University"
+keywords:
+  - cheminformatics
+  - structure-activity relationship
+  - QSAR
+  - read-across
+  - molecular representation
